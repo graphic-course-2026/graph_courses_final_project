@@ -1,0 +1,848 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "---\n",
+        "title: \"Health Indicators in Africa (2023): Child Mortality Rate and Average Daily Income\"\n",
+        "author: \"Sirkka Nelago Nashandi\"\n",
+        "format:\n",
+        "  dashboard:\n",
+        "    theme: sandstone\n",
+        "jupyter: graph_courses_final_project\n",
+        "execute:\n",
+        "  echo: false\n",
+        "---"
+      ],
+      "id": "d5190ef4"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "import pandas as pd\n",
+        "import plotly.express as px\n",
+        "import numpy as np\n",
+        "import itables"
+      ],
+      "id": "cefa8bc7",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "#| output: false\n",
+        "child_mortality = pd.read_csv(\n",
+        "    r\"C:\\Users\\sirkka.masilo\\OneDrive\\00_Google Acolab _2026 May\\graph_courses_final_project\\data\\child_mortality_0_5_year_olds_dying_per_1000_born.csv\"\n",
+        ")\n",
+        "child_mortality = child_mortality.rename(columns={\"name\": \"countries\"})\n",
+        "\n",
+        "child_mortality = child_mortality.replace(\"Missing\", np.nan)"
+      ],
+      "id": "eeaa04df",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# Filter  for year 2023\n",
+        "year_2023 = child_mortality[[\"geo\", \"countries\", \"2023\"]].copy()\n",
+        "year_2023[\"2023\"] = pd.to_numeric(year_2023[\"2023\"], errors=\"coerce\")"
+      ],
+      "id": "cfcda767",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "year_2023 = year_2023.rename(columns={\"2023\": \"child_mortality\"})\n",
+        "\n",
+        "year_2023[\"child_mortality\"] = pd.to_numeric(\n",
+        "    year_2023[\"child_mortality\"],\n",
+        "    errors=\"coerce\"\n",
+        ")"
+      ],
+      "id": "bcd3abf3",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "top_15 = (\n",
+        "    year_2023\n",
+        "    .nlargest(15, \"child_mortality\")\n",
+        "    .sort_values(\"child_mortality\", ascending=True)\n",
+        ")"
+      ],
+      "id": "9a988098",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "countries_count = len(top_15)"
+      ],
+      "id": "d9789281",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "pd.set_option(\"display.max_rows\", 15)"
+      ],
+      "id": "82899d71",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# Country with highest Child Mortality \n",
+        "highest_row = (\n",
+        "    top_15.sort_values(\"child_mortality\", ascending=False)\n",
+        "    .head(1)\n",
+        "    .squeeze()\n",
+        ")\n",
+        "\n",
+        "highest_child_mortality_country = highest_row[\"countries\"]\n",
+        "\n",
+        "highest_child_mortality_value = round(\n",
+        "    highest_row[\"child_mortality\"], 1\n",
+        ")\n",
+        "\n",
+        "## Compute lowest child mortality\n",
+        "lowest_row = (\n",
+        "    top_15.sort_values(\"child_mortality\")\n",
+        "    .head(1)\n",
+        "    .squeeze()\n",
+        ")\n",
+        "lowest_child_mortality_country = lowest_row[\"countries\"]\n",
+        "\n",
+        "lowest_child_mortality_value = round(\n",
+        "    lowest_row[\"child_mortality\"], 1\n",
+        ")\n",
+        "\n",
+        "# Compute average child mortality\n",
+        "average_child_mortality_rate = round(\n",
+        "   year_2023[\"child_mortality\"].mean(),\n",
+        "    1\n",
+        ")"
+      ],
+      "id": "2b6804ac",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "year_2023[\"geo\"] = year_2023[\"geo\"].str.upper()"
+      ],
+      "id": "4856474a",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# Top 15 countries by child Mortality (bar chart) with a green color Scale\n",
+        "mortality_bar_fig = px.bar(\n",
+        "    top_15,\n",
+        "    x=\"child_mortality\",\n",
+        "    y=\"countries\",\n",
+        "    title=\"Top 15 Countries by Child Mortality Rate (2023)\",\n",
+        "    color=\"child_mortality\",\n",
+        "    color_continuous_scale=\"Blues\"\n",
+        ").update_layout(coloraxis_showscale=False)"
+      ],
+      "id": "1693ffd4",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "#  plotly map express with a blue color scale \n",
+        "mortality_map_fig = px.choropleth(\n",
+        "    year_2023,\n",
+        "    locations=\"geo\",\n",
+        "    locationmode=\"ISO-3\",\n",
+        "    color=\"child_mortality\",\n",
+        "    hover_name=\"countries\",\n",
+        "    scope=\"africa\",\n",
+        "    color_continuous_scale=\"Reds\",\n",
+        "    title=\"Child Mortality Rate in Africa (2023)\"\n",
+        ").update_layout(coloraxis_colorbar_title=\"Deaths per 1,000\")"
+      ],
+      "id": "4d6afc29",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "# CHILD MORTALITY ANALYSIS\n",
+        "\n",
+        "## Row  {height=\"20%\"}\n",
+        "\n",
+        "::: {.valuebox title=\"Highest Child Mortality\" icon=\"graph-up\" color=\"primary\"}"
+      ],
+      "id": "3efb4407"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(f\"{highest_child_mortality_country}\")\n",
+        "print(f\"{highest_child_mortality_value:.1f} deaths per 1,000\")"
+      ],
+      "id": "ae9cf33a",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "::: {.valuebox title=\"Lowest Child Mortality\" icon=\"graph-down\" color=\"warning\"}"
+      ],
+      "id": "76ab12ea"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(f\"{lowest_child_mortality_country}\")\n",
+        "print(f\"{lowest_child_mortality_value} deaths per 1,000\")"
+      ],
+      "id": "700f726c",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "::: {.valuebox title=\"Average Child Mortality\" icon=\"heart-pulse\" color=\"success\"}"
+      ],
+      "id": "2f626c30"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(f\"{average_child_mortality_rate} deaths per 1,000\")"
+      ],
+      "id": "b9ee04ba",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "::: {.valuebox title=\"Countries Analysed\" icon=\"map\" color=\"info\"}"
+      ],
+      "id": "50271bd1"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(f\"{countries_count}\")"
+      ],
+      "id": "f0784f5e",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "## Row {height =\"45%\"}\n",
+        "\n",
+        "### Top 15 Countries Table {width=\"50%\"}"
+      ],
+      "id": "d039f924"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "itables.show(\n",
+        "    top_15[[\"countries\", \"child_mortality\"]]\n",
+        ")"
+      ],
+      "id": "e42babfd",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "### Africa Map {width=\"50%\"}"
+      ],
+      "id": "40f011f4"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "mortality_map_fig"
+      ],
+      "id": "70a74c4c",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## Row {height=\"35%\"}\n",
+        "\n",
+        "### Child Mortality Comparison Across Africa"
+      ],
+      "id": "e85827c4"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "mortality_bar_fig"
+      ],
+      "id": "5e3c711a",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## Key Insights\n",
+        "Child mortality varies considerably across African countries in 2023. Countries such as Sierra Leone, Chad, and Nigeria record some of the highest mortality rates, highlighting persistent challenges in healthcare access, maternal care, and child nutrition.\n",
+        "\n",
+        "## AVERAGE DAILY INCOME ANALYSIS"
+      ],
+      "id": "86ec9d3e"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "#| output: false\n",
+        "df= pd.read_csv(\n",
+        "    r\"C:\\Users\\sirkka.masilo\\OneDrive\\00_Google Acolab _2026 May\\graph_courses_final_project\\data\\mincpcap_cppp.csv\"\n",
+        ")"
+      ],
+      "id": "2715a6e7",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# standardize country column name\n",
+        "df = df.rename(columns={\n",
+        "    \"name\": \"countries\"\n",
+        "})"
+      ],
+      "id": "165f4467",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "df= df.replace(\"Missing\", np.nan)"
+      ],
+      "id": "ef7e01ff",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# Filter year 2023\n",
+        "income_2023 = df[[\"geo\", \"countries\", \"2023\"]].copy()\n",
+        "\n",
+        "income_2023 = income_2023.rename(columns={\n",
+        "    \"2023\": \"daily_income\"\n",
+        "})\n",
+        "\n",
+        "income_2023[\"daily_income\"] = pd.to_numeric(\n",
+        "    income_2023[\"daily_income\"],\n",
+        "    errors=\"coerce\"\n",
+        ")\n",
+        "\n",
+        "income_2023 = income_2023.dropna(subset=[\"daily_income\"])"
+      ],
+      "id": "6e1d5829",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "selected_countries = top_15[\"countries\"].tolist()\n",
+        "\n",
+        "daily_income_filtered = income_2023[\n",
+        "    income_2023[\"countries\"].isin(selected_countries)\n",
+        "].copy()"
+      ],
+      "id": "0c92e98b",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# Country with highest Daily income \n",
+        "highest_row = (\n",
+        "daily_income_filtered.sort_values(\"daily_income\", ascending=False)\n",
+        "    .head(1)\n",
+        "    .squeeze()\n",
+        ")\n",
+        "\n",
+        "highest_daily_income_country = highest_row[\"countries\"]\n",
+        "\n",
+        "highest_daily_income_value = round(\n",
+        "    highest_row[\"daily_income\"], 1\n",
+        ")\n",
+        "\n",
+        "## Compute lowest daily_income\n",
+        "lowest_row = (\n",
+        "  daily_income_filtered.sort_values(\"daily_income\")\n",
+        "    .head(1)\n",
+        "    .squeeze()\n",
+        ")\n",
+        "lowest_daily_income_country = lowest_row[\"countries\"]\n",
+        "\n",
+        "lowest_daily_income_value = round(\n",
+        "    lowest_row[\"daily_income\"], 1\n",
+        ")\n",
+        "\n",
+        "# Compute average average daily income\n",
+        "average_daily_income = round(\n",
+        "   daily_income_filtered[\"daily_income\"].mean(),\n",
+        "    1\n",
+        ")"
+      ],
+      "id": "f68956df",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "daily_income_filtered[\"geo\"] = daily_income_filtered[\"geo\"].str.upper()"
+      ],
+      "id": "e4c171c4",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "daily_income_filtered = (\n",
+        "    daily_income_filtered\n",
+        "    .sort_values(\"daily_income\")\n",
+        ")"
+      ],
+      "id": "dd7aeefb",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# Top 15 countries with daily income (bar chart) with a blue color Scale\n",
+        "income_bar_fig = px.bar(\n",
+        "    daily_income_filtered,\n",
+        "    x=\"daily_income\",\n",
+        "    y=\"countries\",\n",
+        "    title=\"Average Daily Income by Country (2023)\",\n",
+        "    color=\"daily_income\",\n",
+        "    color_continuous_scale=\"Greens\"\n",
+        ").update_layout(coloraxis_showscale=False)"
+      ],
+      "id": "5fed278a",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "#  plotly map express with a green color scale \n",
+        "income_map_fig = px.choropleth(\n",
+        "  daily_income_filtered,\n",
+        "    locations=\"geo\",\n",
+        "    locationmode=\"ISO-3\",\n",
+        "    color=\"daily_income\",\n",
+        "    hover_name=\"countries\",\n",
+        "    scope=\"africa\",\n",
+        "    color_continuous_scale=\"Blues\",\n",
+        "    title=\"Average Daily Income Across Africa (2023)\"\n",
+        ").update_layout(coloraxis_colorbar_title=\"Average Daily Income\")"
+      ],
+      "id": "b275b415",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "# DAILY INCOME ANALYSIS\n",
+        "## Row  {height=\"20%\"}\n",
+        "\n",
+        "::: {.valuebox title=\"Highest Daily Income\" icon=\"bi-currency-dollar\" color=\"minty\"}"
+      ],
+      "id": "0bf87e8e"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(f\"{highest_daily_income_country}\")\n",
+        "print(f\"{highest_daily_income_value:.1f} per person/day\")"
+      ],
+      "id": "c3e37487",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "::: {.valuebox title=\"Lowest Daily Income\" icon=\"currency-dollar\" color=\"warning\"}"
+      ],
+      "id": "d7228a42"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(f\"{lowest_daily_income_country}\")\n",
+        "print(f\"${lowest_daily_income_value:.1f} per person/day\")"
+      ],
+      "id": "e5ba8e51",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "::: {.valuebox title=\"Average Daily Income\" icon=\"bi-cash-stack\" color=\"lumen\"}"
+      ],
+      "id": "d5bca51b"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(f\"${average_daily_income:.1f} per person/day\")"
+      ],
+      "id": "0d51e9af",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "## Row {height=\"45%\"}\n",
+        "### Top 15 Countries Table {width=\"50%\"}"
+      ],
+      "id": "40174541"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "itables.show(\n",
+        "    daily_income_filtered[\n",
+        "        [\"countries\", \"daily_income\"]\n",
+        "    ]\n",
+        ")"
+      ],
+      "id": "562a1bbd",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "### Africa Income Map {width=\"50%\"}"
+      ],
+      "id": "962f8c9c"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "income_map_fig"
+      ],
+      "id": "7dc1062d",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## Row {height=\"35%\"}\n",
+        "\n",
+        "### Daily Income Comparison"
+      ],
+      "id": "55ba2dfd"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "income_bar_fig"
+      ],
+      "id": "a1b10eee",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## Key Insights \n",
+        "Among the selected countries with the highest child mortality, daily income varies considerably. Guinea records one of the highest average daily incomes in this group, suggesting that income alone does not fully explain differences in child mortality. \n",
+        "\n",
+        "## RELATIONSHIP BETWEEN CHILD MORTALITY AND DAILY INCOME"
+      ],
+      "id": "48005b9b"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# Merge the two datasets \n",
+        "merged_dataset = pd.merge(\n",
+        "    daily_income_filtered,\n",
+        "    year_2023,\n",
+        "    on=[\"geo\", \"countries\"]\n",
+        ")"
+      ],
+      "id": "e24a4d5e",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# Sort merged dataset\n",
+        "merged_dataset_sorted = merged_dataset.sort_values(\n",
+        "    by=\"daily_income\",\n",
+        "    ascending=False\n",
+        ")\n",
+        "# show\n",
+        "(merged_dataset_sorted[\n",
+        "    [\"countries\",\"daily_income\",\"child_mortality\"]\n",
+        "])"
+      ],
+      "id": "cd64460c",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "# average_daily_income vs Child Mortality\n",
+        "relationship_fig = px.scatter(\n",
+        "    merged_dataset,\n",
+        "    x=\"daily_income\",\n",
+        "    y=\"child_mortality\",\n",
+        "    hover_name=\"countries\",\n",
+        "    color=\"daily_income\",\n",
+        "    size=\"daily_income\",\n",
+        "    size_max=30,\n",
+        "    opacity=0.8,\n",
+        "    color_continuous_scale=\"Viridis\",\n",
+        "    title=\"Daily Income vs Child Mortality\",\n",
+        "    labels={\n",
+        "        \"daily_income\": \"Average Daily Income ($/person/day)\",\n",
+        "        \"child_mortality\": \"Child Mortality Rate (per 1,000 live births)\"\n",
+        "        } \n",
+        "    )"
+      ],
+      "id": "ac4362c2",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "# RELATIONSHIP BETWEEN CHILD MORTALITY AND DAILY INCOME\n",
+        "\n",
+        "## Row  {height=\"10%\"}\n",
+        "\n",
+        "::: {.valuebox title=\"Average Child Mortality\" icon=\"heart-pulse\" color=\"solar\"}"
+      ],
+      "id": "245681cd"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(f\"{average_child_mortality_rate} deaths per 1,000\")"
+      ],
+      "id": "6a960910",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "::: {.valuebox title=\"Average Daily Income\" icon=\"bi-cash-stack\" color=\"flatly\"}"
+      ],
+      "id": "0f6a521e"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(f\"${average_daily_income:.1f} per person/day\")"
+      ],
+      "id": "3492d471",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "::: {.valuebox title=\"Countries Compared \" icon=\"map\" color=\"success\"}"
+      ],
+      "id": "7c63505d"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "print(len(merged_dataset))"
+      ],
+      "id": "1606b266",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        ":::\n",
+        "\n",
+        "## Row {height=\"60%\"}\n",
+        "\n",
+        "### Relationship Between Income and Child Mortality"
+      ],
+      "id": "20b96aec"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "relationship_fig"
+      ],
+      "id": "c2c39b58",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## Row  {height=\"30%\"}\n",
+        "\n",
+        "### Compared  Countries "
+      ],
+      "id": "5fc96245"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "itables.show(merged_dataset_sorted[\n",
+        "    [\"countries\",\"daily_income\",\"child_mortality\"]\n",
+        "])"
+      ],
+      "id": "008b2e8e",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## Key Insights \n",
+        "The analysis suggests that countries with lower average daily income generally experience higher child mortality. However, the observed differences among countries with similar income levels indicate that healthcare access, education, nutrition, and public health policies also play important roles in improving child survival across Africa."
+      ],
+      "id": "246577d5"
+    }
+  ],
+  "metadata": {
+    "kernelspec": {
+      "name": "graph_courses_final_project",
+      "language": "python",
+      "display_name": "graph_courses_final_project",
+      "path": "C:\\Users\\sirkka.masilo\\AppData\\Roaming\\jupyter\\kernels\\graph_courses_final_project"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 5
+}

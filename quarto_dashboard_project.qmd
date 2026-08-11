@@ -1,0 +1,478 @@
+---
+title: "Health Indicators in Africa (2023) | Child Mortality Rate and Average Daily Income"
+author: "Sirkka Nelago Nashandi"
+format: dashboard
+theme: flatly
+jupyter: graph_courses_final_project
+execute:
+  echo: false
+---
+
+```{python}
+import pandas as pd
+import plotly.express as px
+import numpy as np
+import itables
+```
+
+```{python}
+child_mortality = pd.read_csv(
+    r"C:\Users\sirkka.masilo\OneDrive\00_Google Acolab _2026 May\graph_courses_final_project\data\child_mortality_0_5_year_olds_dying_per_1000_born.csv"
+)
+```
+
+```{python}
+#| output: false
+child_mortality = pd.read_csv(
+    r"C:\Users\sirkka.masilo\OneDrive\00_Google Acolab _2026 May\graph_courses_final_project\data\child_mortality_0_5_year_olds_dying_per_1000_born.csv"
+)
+# Rename column 
+child_mortality = child_mortality.rename(columns={"name": "countries"})
+
+# Replace missing values
+child_mortality = child_mortality.replace("Missing", np.nan)
+```
+```{python}
+# Filter  data for year 2023
+year_2023 = child_mortality[["geo", "countries", "2023"]].copy()
+
+# Convert mortality values to numeric
+year_2023["2023"] = pd.to_numeric(year_2023["2023"], errors="coerce")
+```
+
+```{python}
+# Rename the year column
+year_2023 = year_2023.rename(
+    columns={"2023": "child_mortality"}
+)
+
+# Convert mortality values to numeric
+year_2023["child_mortality"] = pd.to_numeric(
+    year_2023["child_mortality"],
+    errors="coerce"
+)
+
+# Standardise ISO country codes
+year_2023["geo"] = year_2023["geo"].str.upper()
+
+# Remove countries with missing mortality values
+year_2023 = year_2023.dropna(
+    subset=["child_mortality"]
+)
+```
+
+```{python}
+# Select the 15 countries with the highest child mortality
+top_15 = (
+    year_2023
+    .sort_values("child_mortality", ascending=False)
+    .head(15)
+    .copy()
+)
+
+countries_count = len(top_15)
+```
+
+```{python}
+# Child mortality summary statistics
+
+# Highest child mortality
+highest_row = (top_15.sort_values("child_mortality", ascending=False).iloc[0])
+highest_child_mortality_country = highest_row["countries"]
+highest_child_mortality_value = float(highest_row["child_mortality"])
+
+
+# Lowest child mortality
+lowest_row = (top_15.sort_values("child_mortality", ascending=True).iloc[0])
+lowest_child_mortality_country = lowest_row["countries"]
+lowest_child_mortality_value = float(lowest_row["child_mortality"])
+
+# Average child mortality across all African countries
+average_child_mortality_rate = float(year_2023["child_mortality"].mean())
+
+# Number of countries displayed
+countries_count = len(top_15)
+```
+
+# CHILD MORTALITY ANALYSIS
+
+## {height="20%"}
+
+::: {.valuebox title="Highest Child Mortality" icon="graph-up" color="primary"} 
+
+```{python}
+print(highest_child_mortality_country)
+print(f"{highest_child_mortality_value:.1f} deaths per 1,000")
+``` 
+
+:::
+
+:::{.valuebox title="Lowest Child Mortality" icon="graph-down" color="secondary"} 
+
+```{python}
+print(lowest_child_mortality_country)
+print(f"{lowest_child_mortality_value:.1f} deaths per 1,000")
+```
+
+:::
+
+::: {.valuebox title="Average Child Mortality" icon="heart-pulse" color="warning"} 
+
+```{python}
+print(f"{average_child_mortality_rate:.1f} deaths per 1,000")
+```
+
+:::
+
+::: {.valuebox title="Countries Analysed" icon="map" color="success"} 
+`{python} (countries_count)`
+
+:::
+
+## Row {height="60%"}
+
+### Column {.tabset width="45%"}
+#### Bar chart
+```{python}
+# Largest 15 countries by Child mortality (bar chart) with a blues color code 
+mortality_bar_fig = px.bar(
+    top_15,
+    x="child_mortality",
+    y="countries",
+    orientation="h",
+    title="Top 15 Countries by Child Mortality Rate (2023)",
+    color="child_mortality",
+    color_continuous_scale="Blues"
+).update_layout(
+coloraxis_showscale=False,
+xaxis_title="Deaths per 1,000 live births",
+yaxis_title="Countries",
+margin=dict(l=10, r=10, t=60, b=40),
+height=450
+)
+mortality_bar_fig
+```
+#### Top countries vs child_mortality analsyed
+```{python}
+itables.show(
+    top_15[["countries", "child_mortality"]].head(5),
+    maxBytes=0
+)
+```
+
+### column {width="65%"}
+
+```{python}
+#  plotly map express with a blue color scale 
+mortality_map_fig = px.choropleth(
+    year_2023,
+    locations="geo",
+    locationmode="ISO-3",
+    color="child_mortality",
+    hover_name="countries",
+    scope="africa",
+    color_continuous_scale="Reds",
+    title="Child Mortality Rate in Africa (2023)"
+).update_layout(
+coloraxis_colorbar_title="Deaths per 1,000",
+margin=dict(l=0, r=0, t=50, b=0),
+height=450
+)
+mortality_map_fig
+```
+
+## Key Insights 
+Child mortality varies considerably across African countries in 2023. Countries such as  Nigeria record some of the highest mortality rates, highlighting persistent challenges in healthcare access, maternal care, and child nutrition.
+
+## Average Daily Income Analysis 
+
+```{python}
+# Load average daily income data
+df= pd.read_csv(
+    r"C:\Users\sirkka.masilo\OneDrive\00_Google Acolab _2026 May\graph_courses_final_project\data\mincpcap_cppp.csv"
+)
+
+# standardize country column name
+df = df.rename(
+    columns={"name": "countries"}
+)
+
+# Replace missing values
+df= df.replace("Missing", np.nan)
+```
+
+```{python}
+# Filter daily income for 2023
+income_2023 = df[
+    ["geo", "countries", "2023"]
+].copy()
+
+# Rename the year column
+income_2023 = income_2023.rename(columns={
+    "2023": "daily_income"
+})
+
+# Convert income to numeric
+income_2023["daily_income"] = pd.to_numeric(
+    income_2023["daily_income"],
+    errors="coerce"
+)
+
+# Standardise ISO country codes
+income_2023["geo"] = income_2023["geo"].str.upper()
+
+# Remove missing income values
+income_2023 = income_2023.dropna(
+    subset=["daily_income"]
+)
+```
+```{python}
+# Match income data to the mortality top 15
+selected_countries = top_15[
+    ["geo", "countries"]
+].copy()
+
+daily_income_filtered = pd.merge(
+    selected_countries,
+    income_2023,
+    on=["geo", "countries"],
+    how="inner"
+)
+
+daily_income_filtered = daily_income_filtered[
+    ["geo", "countries", "daily_income"]
+].dropna()
+
+daily_income_filtered = daily_income_filtered.sort_values(
+    "daily_income",
+    ascending=True
+)
+```
+```{python}
+# Income summary statistics
+# Highest daily income
+highest_income = daily_income_filtered.loc[
+daily_income_filtered["daily_income"].idxmax()
+]
+highest_daily_income_country = highest_income["countries"]
+highest_daily_income_value = highest_income["daily_income"]
+
+# Lowest daily income
+lowest_income = daily_income_filtered.loc[
+daily_income_filtered["daily_income"].idxmin()
+]
+lowest_daily_income_country = lowest_income["countries"]
+lowest_daily_income_value = lowest_income["daily_income"]
+
+# Average daily income
+average_daily_income = daily_income_filtered["daily_income"].mean()
+```
+
+```{python}
+daily_income_filtered = (daily_income_filtered
+    .sort_values("daily_income")
+)
+```
+
+# DAILY INCOME ANALYSIS
+
+## {height="20%"}
+
+::: {.valuebox title="Highest Daily Income" icon="currency-dollar" color="success"} 
+
+```{python}
+print(f"{highest_daily_income_country}")
+print(f"${highest_daily_income_value:.1f} per person/day")
+```
+
+:::
+
+:::{.valuebox title="Lowest Daily Income" icon="currency-dollar" color="warning"} 
+
+```{python}
+print(f"{lowest_daily_income_country}")
+print(f"${lowest_daily_income_value:.1f} per person/day")
+```
+
+:::
+
+::: {.valuebox title="Average Daily Income "icon="cash-stack" color="success"} 
+
+```{python}
+print(f"${average_daily_income:.1f} per person/day")
+```
+
+:::
+
+## Row {height="60%"}
+
+### Column {.tabset width="45%"}
+#### Top countries vs daily income analysed
+```{python}
+itables.show(
+    daily_income_filtered[["countries", "daily_income"]].head(5),
+    maxBytes=0
+)
+```
+#### Bar chart
+```{python}
+# Top 15 countries with daily income (bar chart) with a blue color Scale
+income_bar_fig = px.bar(
+    daily_income_filtered,
+    x="daily_income",
+    y="countries",
+    orientation="h",
+    title="Average Daily Income by Country (2023)",
+    color="daily_income",
+    color_continuous_scale="Greens",
+    labels={
+        "daily_income": "Average Daily Income ($/person/day)",
+        "countries": "Country"
+    }
+)
+
+income_bar_fig.update_layout(
+    height=600,
+    coloraxis_showscale=False,
+    margin=dict(
+        l=120,
+        r=20,
+        t=60,
+        b=50
+    )
+)
+```
+
+### column {width="65%"}
+
+```{python}
+#  plotly map express with a green color scale 
+income_map_fig = px.choropleth(
+    daily_income_filtered,
+    locations="geo",
+    locationmode="ISO-3",
+    color="daily_income",
+    hover_name="countries",
+    scope="africa",
+    color_continuous_scale="Blues",
+    title="Average Daily Income Across Selected Countries (2023)"
+)
+
+income_map_fig.update_layout(
+    height=450,
+    margin=dict(
+        l=0,
+        r=0,
+        t=60,
+        b=0
+    )
+)
+```
+
+## Key Insights  
+Among the selected countries with the highest child mortality, daily income varies considerably. Guinea records one of the highest average daily incomes in this group, suggesting that income alone does not fully explain differences in child mortality. 
+
+
+## Relationship Between Child Mortality and Daily Income
+
+```{python}
+# Merge income data with the top 15 child mortality countries
+#| output: false
+merged_dataset = pd.merge(
+    daily_income_filtered,
+    year_2023,
+    on=["geo", "countries"],
+    how="inner"
+)
+
+# Keep only required columns
+merged_dataset = merged_dataset[
+     [
+        "geo",
+        "countries",
+        "daily_income",
+        "child_mortality"
+    ]
+].dropna()
+
+# Sort the merged dataset by daily income
+merged_dataset = merged_dataset.sort_values(
+    by="daily_income",
+    ascending=False
+)
+```
+
+
+# RELATIONSHIP BETWEEN CHILD MORTALITY AND DAILY INCOME
+
+## {height="20%"}
+
+::: {.valuebox title="Average Child Mortality "icon="heart-pulse" color="warning"} 
+
+```{python}
+print(f"{average_child_mortality_rate:.1f} deaths per 1,000")
+```
+
+:::
+
+:::{.valuebox title="Average Daily Income "icon="cash-stack" color="success"} 
+
+```{python}
+print(f"${average_daily_income:.1f} per person/day")
+```
+
+:::
+
+::: {.valuebox title="Countries Compared "icon="map-fill" color="primary"} 
+
+`{python} (len(merged_dataset))`
+
+:::
+
+## Row {height="70%"}
+
+### Column {.tabset width="35%"}
+#### Top 5 Countries 
+
+```{python}
+itables.show(
+    merged_dataset[
+        [
+            "countries",
+            "daily_income",
+            "child_mortality"
+        ]
+    ].head(5),
+    maxBytes=0
+)
+```
+
+### column {width="65%"}
+
+```{python}
+# average_daily_income vs Child Mortality
+relationship_fig = px.scatter(
+    merged_dataset,
+    x="daily_income",
+    y="child_mortality",
+    hover_name="countries",
+    color="daily_income",
+    size="daily_income",
+    size_max=30,
+    opacity=0.8,
+    color_continuous_scale="Viridis",
+    title="Daily Income vs Child Mortality",
+    labels={
+        "daily_income": "Average Daily Income ($/person/day)",
+        "child_mortality": "Child Mortality Rate (per 1,000 live births)"
+    }
+)
+
+relationship_fig.update_layout(
+    height=500,
+    margin=dict(l=20, r=20, t=60, b=50)
+)
+```
+
+## Key Insights {width="20%"}
+The analysis suggests that countries with lower average daily income generally experience higher child mortality. However, the observed differences among countries with similar income levels indicate that healthcare access, education, nutrition, and public health policies also play important roles in improving child survival across Africa.
